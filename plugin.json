@@ -1,0 +1,7 @@
+{
+  "name": "Armada Compat",
+  "author": "Armada community",
+  "flags": ["root"],
+  "api_version": 1,
+  "publish": {"tags": ["utility"], "description": "ARM64 compatibility tools, game diagnostics, redacted logs and experimental Steam memory protection.", "image": ""}
+}

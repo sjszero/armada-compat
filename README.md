@@ -1,0 +1,71 @@
+# Armada Compat
+
+ArmadaOS 的中文 Decky 插件：管理 ARM64 Proton、按游戏兼容性设置、可撤销运行库与字体、诊断包，以及 Steam 轻量界面和实验性内存回收。
+
+**当前版本为 `v0.0.1`，仍为开发预览，尚未正式发布。** 已在一台真实 ARM64 ArmadaOS 设备完成插件回归；完整游戏兼容性、冷启动收益及其他发行版仍未验证。准确范围见[支持矩阵](docs/SUPPORT.md)。
+
+## 开始使用
+
+1. 在 Decky 打开 Armada Compat，先查看“工具”和“日志”页的本机环境。
+2. 需要特定游戏预设时，在“游戏”页选择 AppID，检查待应用修改后确认；保留恢复记录。
+3. 遇到启动问题，先检查诊断线索。优先使用 Steam 自带运行库；有证据且确有需要时再安装可撤销组件。
+4. 求助时默认生成精简包。确认后只保存在本机；可直接查看文件清单摘要。由管理员检查原包后再分享。
+5. “内存”页可启用 Steam 轻量界面并恢复原设置。自动回收初始关闭，属于实验功能，先阅读[使用说明](docs/USAGE.md)。
+
+## 四个页面
+
+| 页面 | 用途 |
+| --- | --- |
+| 工具 | CachyOS、DroidDeck、GE-Proton ARM64、Proton ARMv8.0 的版本、测速、校验安装和台账 |
+| 游戏 | 按 AppID 设置 Box64/FEX 与图形选项、Proton 映射；安装、校验和撤销 9 类可选组件 |
+| 日志 | 带来源和线索强度的诊断；默认精简导出、完整导出及本机清单摘要 |
+| 内存 | Steam CPU/PSS、PSI/zRAM；轻量界面恢复、实验性回收与本次会话摘要 |
+
+顶部导航固定，内容独立滚动；L1/R1（LB/RB）循环切页。原生菜单和确认弹窗返回后保留当前会话的页面、草稿及焦点。
+
+[查看真实设备截图](docs/USAGE.md#界面截图) · [FAQ 与错误码](docs/FAQ.md) · [组件与 Proton 矩阵](docs/COMPONENTS.md)
+
+## 哪些情况不要用
+
+- 联机反作弊、比赛环境或完整性校验保护的游戏，不要注入可选 DLL。
+- 游戏/Wine 正在运行、前缀未初始化或属主不明确时，不要尝试绕过组件写入阻断。
+- 没有明确缺库证据时，不要批量装组件；“声明依赖”“已有 DLL”和历史日志都不能证明当前缺失。
+- 内核权限不足、进程忙碌或 swap 不足时，不要强制回收；不要把提交量当作实际释放量。
+- 需要正式游戏兼容承诺、稳定公开发行或未验证系统上的 root 插件时，当前开发包不适用。
+
+## 构建与安装
+
+需要 Node 22+、Python 3.11+、Linux/ARM64 Steam 和 Decky。开发依赖安装与全部软件门禁：
+
+```sh
+npm ci --ignore-scripts
+npm run check
+```
+
+门禁运行类型检查、Python/Node 测试、安装脚本审计、依赖审计、构建、打包和内容校验。结果包与 SHA256SUMS 位于 `artifacts/`。新安装到可信、root 属主且不可被其他用户写入的 Decky 插件目录：
+
+```sh
+sudo python3 scripts/install.py
+```
+
+安装器拒绝覆盖已有插件，包括链接；安装完成后在 Decky 重新加载本插件。开发副本的显式更新流程见[维护说明](docs/DEVELOPMENT.md)。
+
+## 源码与验证材料
+
+前端位于 `src/`，后端入口为 `main.py`，后端模块位于 `py_modules/armada_compat/`；`tests/`、`scripts/` 和 `.github/workflows/` 保存测试、构建与门禁入口。目录约定见[开发说明](docs/DEVELOPMENT.md#仓库结构)。
+
+Git 跟踪源码、依赖锁文件、测试、文档及四页说明截图；`node_modules/`、`dist/`、`artifacts/` 和检查缓存由本机构建生成。`validation/` 仅跟踪目录说明 `README.md` 和验证摘要 `STATUS.md`，原始设备日志、临时脚本、截图与备份留在维护机。
+
+## 限制
+
+前端依赖 Steam/Decky 未承诺稳定的内部接口，包括 `appDetailsStore.GetAppDetails/RequestAppDetails`、`SteamClient.Apps` 的启动选项与兼容工具方法、`settingsStore.GetClientSetting`、`Router.MainRunningApp`、`FocusNavController.DispatchVirtualGamepad` 及 `vgp_onbuttondown`/`vgp_onbuttonup` 事件。Steam 或 Decky 更新可能改变方法、返回值、事件格式和加载时序，影响设置回读、轻量界面、游戏预选或肩键导航。当前验证仅覆盖[支持矩阵](docs/SUPPORT.md)中的组合；升级后需重跑 RPC、设置回读/恢复及导航回归。启动设置无法回读时会停止写入并提示接口缺失或数据未就绪。
+
+清单 `api_version: 1` 与前端 SDK 的 `API_VERSION = 2` 分别选择后端加载协议和前端连接协议，版本号相互独立；当前 loader 组合已实测，详细关系与回退行为见[开发说明](docs/DEVELOPMENT.md#decky-api-版本)。
+
+## 权限与支持范围
+
+后端以 root 运行，合并 Armada 游戏设置、安装系统工具、读取跨用户进程指标并尝试 PAGEOUT。组件写入由独立进程降权为前缀属主。状态目录与导出目录为 `0700`，日志 ZIP 为 root 属主 `0600`；旧包加载时收紧权限。没有上传接口、任意命令执行接口或任意 URL 下载接口。
+
+[安全审计与迁移策略](docs/SECURITY.md)记录路径、链接、并发写、导出权限及已知边界。源码、构建包、已部署文件的一致性证据保留在开发副本 `validation/`；该目录不进入发布 ZIP。
+
+参考 SteamDeckHomebrew Decky template/API、Armada Freedom Control 的接口约定及 DroidDeck 设计。独立实现；不复制 Android UI 或预载回收库。不含插帧、存档管理、工具卸载或自动升级。

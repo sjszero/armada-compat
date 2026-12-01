@@ -1,0 +1,30 @@
+# Local dependencies and Python environments
+/node_modules/
+/.venv/
+/venv/
+
+# Generated bundles and development packages
+/dist/
+/artifacts/
+/build-manifest.json
+
+# Python bytecode and local check caches
+__pycache__/
+*.py[cod]
+/.test-cache/
+/.ruff_cache/
+/.pytest_cache/
+/.coverage
+/htmlcov/
+
+# Device evidence and one-off scripts stay local; keep the human-readable index.
+/validation/*
+!/validation/README.md
+!/validation/STATUS.md
+
+# Local secrets and operating-system metadata
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db

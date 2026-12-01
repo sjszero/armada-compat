@@ -1,0 +1,10 @@
+# Keep source and documentation consistent across development systems.
+* text=auto eol=lf
+
+# Preserve binary documentation assets and archives byte-for-byte.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.zip binary
+*.gz binary

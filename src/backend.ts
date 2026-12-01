@@ -1,0 +1,58 @@
+import { call } from '@decky/api';
+export type Game = { appid: string; name: string; non_steam?: boolean };
+export type Tool = { id: string; name: string; path: string; managed: boolean; tag: string; world_writable: boolean; internal_names?: string[] };
+export type Release = { id: string; source: string; tag: string; name: string; size: number; url:string; prerelease:boolean; published:string; digest:string };
+export type Bootstrap = { version:string; build_state:string; steam_root:string; libraries:string[]; sources:{id:string;name:string;repo:string;description?:string}[]; tools:Tool[]; games:Game[]; export_directory:string; exports:ExportFile[] };
+export type MirrorProbe = {id:string;name:string;ok:boolean;seconds:number|null;bytes_per_second:number;error?:string};
+export type MirrorStatus = {routes:MirrorProbe[];fastest:string};
+export type ExportFile = {path:string;name:string;appid:string;bytes:number;created_utc:string};
+export type ExportSummary = {name:string;mode:string;created_utc:string;files:{name:string;bytes:number}[];note:string};
+export type RuntimeFinding = {component:string;verb:string;evidence:string;confidence:string;confidence_level?:'high'|'medium'|'low';component_id?:string;source?:string;source_label?:string;source_path?:string};
+export type DependencyScan = {entries:number;truncated:boolean;warnings:string[];scripts:string[];max_entries:number;max_depth:number;max_seconds:number};
+export type Diagnostic = {game:Game;steam_tool:string;preset:Record<string,unknown>;prefix:string;prefix_candidates?:string[];diagnosed_at?:string;winetricks_records:string[];runtime_findings:RuntimeFinding[];runtime_scan?:DependencyScan;commands:string[];notes:string[];launch_options:{account:string;options:string}[];proton_logs:string[];installscript?:string;helpers?:Record<string,boolean>};
+export type CompatibilityProfile = {id:string;label:string};
+export type EnvPreset = {name:string;description:string;example?:string;options?:{data:string;label:string}[]};
+export type Compatibility = {
+ game:Game;
+ global:Record<string,unknown>;
+ local:Record<string,unknown>;
+ effective:Record<string,unknown>;
+ steam_tool:string;
+ revision:string;
+ wrapper_available:boolean;
+ has_override:boolean;
+ restore_available:boolean;
+ box64_profiles:CompatibilityProfile[];
+ fex_profiles:CompatibilityProfile[];
+};
+export type SteamCompatibilityState = {tool:string;launch_options:string};
+export type CompatibilityRestore = {state:Compatibility;steam:SteamCompatibilityState;preserved:string[];token:string};
+export type ReclaimResult = {submitted_mib:number;pids:number[];errors:string[];skipped:string[];note:string;trigger:string;created_at?:number;pss_before_mib:number|null;pss_after_mib?:number|null;observed_pss_drop_mib?:number|null};
+export type MemoryState = {
+ available_mib:number;total_mib:number;floor_mib:number;target_mib:number;decline_mib_s:number;
+ steam_rss_mib:number;steam_pss_mib:number|null;steam_cpu_percent:number|null;steam_age_s:number|null;
+ swap_free_mib:number;swap_total_mib:number;enabled:boolean;api_present:boolean;
+ auto_enabled:boolean;auto_note:string;auto_error:string;startup_submitted_mib:number;
+ permission:{allowed:boolean;reason:string};inaccessible_processes:number;psi:Record<string,Record<string,number>>;
+ zram:{name:string;original_mib:number;resident_mib:number;compression_ratio:number}[];
+ processes:{pid:number;name:string;role:string;rss_mib:number;pss_mib:number|null;swap_mib:number;cpu_percent:number|null;major_faults_s:number}[];
+ reclaim_history?:ReclaimResult[];last_result:ReclaimResult|null;note:string;
+};
+export type ComponentItem = {id:string;name:string;description:string;bytes:number;sha256:string;source:string;revision:number;state:string;detail:string};
+export type ComponentState = {game:Game;prefix:string;ready:boolean;reason:string;arch:string;components:ComponentItem[]};
+export const getGameComponents=(appid:string)=>rpc<ComponentState>('get_game_components',appid);
+export type Job = {appid?:string;component_id?:string;status:string;kind?:string;tool_id?:string;route?:string;phase?:string;done?:number;total?:number;result?:Record<string,unknown>;error?:string};
+type Reply<T>={ok:boolean;data:T;error?:string};
+export async function rpc<T>(method:string,...args:unknown[]):Promise<T> {
+ const reply=await call<unknown[],Reply<T>>(method,...args);
+ if(!reply.ok) throw new Error(reply.error||'操作失败');
+ return reply.data;
+}
+export const bootstrap=()=>rpc<Bootstrap>('get_bootstrap');
+export const getJob=()=>rpc<Job>('get_job');
+export const getMirrorStatus=(url:string,refresh=false)=>rpc<MirrorStatus>('get_mirror_status',url,refresh);
+export const getCompatibility=(appid:string)=>rpc<Compatibility>('get_game_compatibility',appid);
+export const setGameCompatibility=(appid:string,patch:Record<string,unknown>,revision:string,before:SteamCompatibilityState,after:SteamCompatibilityState)=>rpc<Compatibility>('set_game_compatibility',appid,patch,revision,before,after);
+export const restoreGameCompatibility=(appid:string,current:SteamCompatibilityState)=>rpc<CompatibilityRestore>('restore_game_compatibility',appid,current);
+export const finishGameRestore=(appid:string,token:string)=>rpc<Compatibility>('finish_game_restore',appid,token);
+export const startJob=(kind:string,source='',asset='',tool='',appid='',downloadRoute='')=>rpc<Job>('start_job',kind,source,asset,tool,appid,downloadRoute);
