@@ -9,7 +9,6 @@ async function load(name) {
  return import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
 }
 const api=await load('steamCompatibility');
-const editorApi=await load('gameCompatibility');
 const wrapper='/usr/libexec/armada/armada-game-launch';
 function fixture(options={}) {
  const details={strLaunchOptions:options.launch??'PROTON_LOG=1 %command% --custom',strCompatToolName:options.tool??'steamlinuxruntime',nCompatToolPriority:options.priority??85};
@@ -22,17 +21,6 @@ function fixture(options={}) {
  return {details,writes,store};
 }
 
-test('launch wrapper preserves custom environment and arguments and remains idempotent',()=>{
- const before={tool:'old-proton',launch_options:'PROTON_LOG=1 MANGOHUD=1 %command% --custom "two words"'};
- const result=api.planSteamCompatibility(before,'new-proton');
- assert.equal(result.launch_options,`PROTON_LOG=1 MANGOHUD=1 ${wrapper} %command% --custom "two words"`);
- assert.deepEqual(api.planSteamCompatibility(result,'new-proton'),result);
- assert.deepEqual(before,{tool:'old-proton',launch_options:'PROTON_LOG=1 MANGOHUD=1 %command% --custom "two words"'});
-});
-test('empty or argument-only options get a command placeholder and default tool clears pinning',()=>{
- assert.deepEqual(api.planSteamCompatibility({tool:'old',launch_options:''},api.FOLLOW_STEAM_COMPAT),{tool:'',launch_options:`${wrapper} %command%`});
- assert.equal(api.planSteamCompatibility({tool:'',launch_options:'--custom 123'},'').launch_options,`${wrapper} %command% --custom 123`);
-});
 test('automatic Linux runtime is not mistaken for an explicitly pinned tool',async()=>{
  const f=fixture();
  assert.equal((await api.readSteamCompatibility('42')).tool,'');
@@ -40,7 +28,7 @@ test('automatic Linux runtime is not mistaken for an explicitly pinned tool',asy
  assert.equal((await api.readSteamCompatibility('42')).tool,'pinned-proton');
 });
 test('native writes are verified and identical writes are skipped',async()=>{
- const f=fixture();const before=await api.readSteamCompatibility('42');const target=api.planSteamCompatibility(before,'test-proton');
+ const f=fixture();const before=await api.readSteamCompatibility('42');const target={tool:'test-proton',launch_options:`${wrapper} %command% --restored`};
  await api.writeSteamCompatibility('42',target,before);
  assert.deepEqual(await api.readSteamCompatibility('42'),target);
  assert.deepEqual(f.writes.map(value=>value[0]),['launch','tool']);
@@ -49,13 +37,13 @@ test('native writes are verified and identical writes are skipped',async()=>{
 test('non-Steam shortcuts use their native launch-options setter',async()=>{
  const f=fixture();
  f.store.SetShortcutLaunchOptions=async(id,value)=>{f.writes.push(['shortcut',id,value]);f.details.strLaunchOptions=value;};
- const before=await api.readSteamCompatibility('4000000000');const target=api.planSteamCompatibility(before,'');
+ const before=await api.readSteamCompatibility('4000000000');const target={tool:'',launch_options:`${wrapper} %command% --restored`};
  await api.writeSteamCompatibility('4000000000',target,before,true);
  assert.deepEqual(f.writes,[['shortcut',4000000000,target.launch_options]]);
  assert.deepEqual(await api.readSteamCompatibility('4000000000'),target);
 });
 test('partial setter failure is reported and original options can be restored',async()=>{
- const f=fixture({failTool:true});const before=await api.readSteamCompatibility('42');const target=api.planSteamCompatibility(before,'test-proton');
+ const f=fixture({failTool:true});const before=await api.readSteamCompatibility('42');const target={tool:'test-proton',launch_options:`${wrapper} %command% --restored`};
  await assert.rejects(api.writeSteamCompatibility('42',target,before),/拒绝保存兼容工具/);
  assert.equal(f.details.strLaunchOptions,target.launch_options);
  await api.writeSteamCompatibility('42',before);
@@ -63,10 +51,10 @@ test('partial setter failure is reported and original options can be restored',a
 });
 test('a native setter which silently ignores a write fails verification',async()=>{
  fixture({ignoreLaunch:true});const before=await api.readSteamCompatibility('42');
- await assert.rejects(api.writeSteamCompatibility('42',api.planSteamCompatibility(before,'')),/回读未通过/);
+ await assert.rejects(api.writeSteamCompatibility('42',{tool:'',launch_options:`${wrapper} %command% --restored`}),/回读未通过/);
 });
 test('an external Steam change after the saved snapshot is preserved',async()=>{
- const f=fixture();const before=await api.readSteamCompatibility('42');const target=api.planSteamCompatibility(before,'test-proton');
+ const f=fixture();const before=await api.readSteamCompatibility('42');const target={tool:'test-proton',launch_options:`${wrapper} %command% --restored`};
  f.details.strLaunchOptions='EXTERNAL=1 %command%';
  await assert.rejects(api.writeSteamCompatibility('42',target,before),/其他程序修改/);
  assert.equal(f.writes.length,0);
@@ -97,36 +85,7 @@ test('cached details can be read even when the optional refresh method is missin
  assert.equal((await api.readSteamCompatibility('42')).launch_options,f.details.strLaunchOptions);
 });
 
-test('untouched custom fields and inherited settings produce no Armada patch',()=>{
- const state={local:{custom:true,box64Profile:'external-custom',env:{OTHER:'keep',PROTON_USE_WOW64:null}}};
- const editor=editorApi.compatibilityEditor(state,{tool:'',launch_options:''});
- assert.deepEqual(editorApi.compatibilityPatch(editor),{});
- assert.equal(editor.draft.box64Profile,'external-custom');
- assert.equal(editor.draft.wow64,'null');
-});
-test('draft patch contains only edited fields and explicit inheritance removes overrides',()=>{
- const state={local:{box64Profile:'fast',env:{PROTON_USE_WINED3D:'1',OTHER:'keep'}}};
- const editor=editorApi.compatibilityEditor(state,{tool:'',launch_options:''});
- editor.draft.box64Profile=editorApi.INHERIT;editor.draft.wined3d=editorApi.INHERIT;editor.draft.graphics='zink';editor.draft.tool='new-proton';
- assert.deepEqual(editorApi.compatibilityPatch(editor),{box64Profile:null,env:{PROTON_USE_WINED3D:null,MESA_LOADER_DRIVER_OVERRIDE:'zink'}});
- assert.equal(state.local.env.OTHER,'keep');
-});
-test('disabled override can be enabled without replacing its other settings',()=>{
- const editor=editorApi.compatibilityEditor({local:{enabled:false,fexProfile:'compatible',env:{CUSTOM:'1'}}},{tool:'test-proton',launch_options:'custom'});
- assert.equal(editor.draft.enabled,false);editor.draft.enabled=true;
- assert.deepEqual(editorApi.compatibilityPatch(editor),{enabled:true});
-});
-test('pending change summary includes Steam-only edits and clears when reverted',()=>{
- const state={local:{box64Profile:'fast',env:{CUSTOM:'keep'}}};
- const editor=editorApi.compatibilityEditor(state,{tool:'',launch_options:'custom'});
- assert.deepEqual(editorApi.compatibilityChanges(editor),[]);
- editor.draft.tool='test-proton';
- assert.deepEqual(editorApi.compatibilityChanges(editor),['Proton 工具']);
- assert.deepEqual(editorApi.compatibilityPatch(editor),{});
- editor.draft.enabled=false;editor.draft.graphics='zink';
- assert.deepEqual(editorApi.compatibilityChanges(editor),['OpenGL 驱动','Proton 工具','游戏覆盖']);
- const reset=editorApi.compatibilityEditor(editor.state,editor.steam);
- assert.deepEqual(editorApi.compatibilityChanges(reset),[]);
- assert.equal(reset.draft.tool,'__steam_default__');
- assert.deepEqual(state.local,{box64Profile:'fast',env:{CUSTOM:'keep'}});
+test('recovery helper exposes no new tool or launch-wrapper planner',()=>{
+ assert.equal(Object.hasOwn(api,'planSteamCompatibility'),false);
+ assert.equal(Object.hasOwn(api,'FOLLOW_STEAM_COMPAT'),false);
 });

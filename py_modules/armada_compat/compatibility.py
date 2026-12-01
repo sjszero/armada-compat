@@ -1,16 +1,11 @@
-"""Per-game Armada overrides, with field-level backups shared across reloads."""
+"""Read Armada settings and recover changes recorded by older plugin versions."""
 import copy
 import hashlib
 import json
-import os
-import stat
-import tempfile
 import threading
 from pathlib import Path
 from .common import appid, atomic_json, state_json, read_state, read_object as strict_object, file_lock
 
-PROFILE_KEYS = {'box64Profile': 'box64', 'fexProfile': 'fex'}
-ENV_KEYS = {'PROTON_USE_WINED3D', 'PROTON_USE_WOW64', 'MESA_LOADER_DRIVER_OVERRIDE'}
 LIMIT = 256 * 1024
 LOCK = threading.RLock()
 
@@ -70,20 +65,13 @@ def assign(local, path, value):
         local.pop('env')
 
 
-class Compatibility:
-    def __init__(self, steam, data, overrides='/etc/armada/game-tweaks.json', defaults='/usr/share/armada/game-tweaks.json', contracts='/usr/share/armada', wrapper='/usr/libexec/armada/armada-game-launch'):
+class CompatibilityRecovery:
+    def __init__(self, steam, data, overrides='/etc/armada/game-tweaks.json', defaults='/usr/share/armada/game-tweaks.json'):
         self.steam = steam
         self.data = Path(data)
         self.overrides = Path(overrides)
         self.defaults = Path(defaults)
-        self.contracts = Path(contracts)
-        self.wrapper = Path(wrapper)
         self.backups = self.data / 'game-compatibility.json'
-
-    def profiles(self, layer):
-        raw = read_object(self.contracts / (layer + '-profiles.json')).get('profiles', {})
-        return [{'id': key, 'label': {'default': '均衡', 'fast': '性能优先', 'compatible': '兼容优先'}.get(key, str(value.get('label', key)))}
-                for key, value in raw.items() if isinstance(value, dict) and isinstance(value.get('config'), dict)]
 
     def local(self, tweaks, ident):
         local = tweaks.get('games', {}).get(ident, {})
@@ -93,39 +81,9 @@ class Compatibility:
 
     def snapshot(self, ident):
         ident = appid(ident)
-        tweaks = load_tweaks(self.defaults, self.overrides)
-        local = self.local(tweaks, ident)
-        games = self.steam.games()
-        game = next((game for game in games if game['appid'] == ident), {'appid': ident, 'name': 'App ' + ident})
-        mapping = self.steam.mappings().get(ident, {})
-        return {'game': game, 'global': tweaks['global'], 'local': local,
-                'effective': merged_settings(tweaks, ident), 'steam_tool': mapping.get('name', ''),
-                'has_override': bool(local), 'restore_available': ident in read_state(self.backups, LIMIT),
-                'revision': digest(local), 'wrapper_available': self.wrapper.is_file(),
-                'box64_profiles': self.profiles('box64'), 'fex_profiles': self.profiles('fex')}
-
-    def changes(self, patch):
-        if not isinstance(patch, dict) or set(patch) - {*PROFILE_KEYS, 'env', 'enabled'}:
-            raise ValueError('不支持的游戏兼容设置')
-        result = {}
-        for key, value in patch.items():
-            if key in PROFILE_KEYS:
-                if value is not None and value not in [p['id'] for p in self.profiles(PROFILE_KEYS[key])]:
-                    raise ValueError('未知的转译预设')
-                result[key] = {'exists': value is not None, 'value': value}
-            elif key == 'enabled':
-                if not isinstance(value, bool):
-                    raise ValueError('游戏配置开关必须为布尔值')
-                result[key] = {'exists': True, 'value': value}
-            else:
-                if not isinstance(value, dict) or set(value) - ENV_KEYS:
-                    raise ValueError('不支持的环境变量')
-                allowed = {'PROTON_USE_WINED3D': {'0', '1'}, 'PROTON_USE_WOW64': {'0', '1'}, 'MESA_LOADER_DRIVER_OVERRIDE': {'', 'zink'}}
-                for env, setting in value.items():
-                    if setting is not None and setting not in allowed[env]:
-                        raise ValueError('不支持的环境变量值')
-                    result['env.' + env] = {'exists': setting is not None, 'value': setting}
-        return result
+        game = next((game for game in self.steam.games() if game['appid'] == ident),
+                    {'appid': ident, 'name': 'App ' + ident})
+        return {'game': game, 'restore_available': ident in read_state(self.backups, LIMIT)}
 
     def steam_state(self, value):
         if not isinstance(value, dict) or set(value) != {'tool', 'launch_options'}:
@@ -138,54 +96,6 @@ class Compatibility:
         if len(json.dumps(overrides, ensure_ascii=False, indent=2).encode()) + 1 > LIMIT:
             raise ValueError('Armada 配置超过大小限制')
         atomic_json(self.overrides, overrides, original=original, preserve=True)
-
-    def apply(self, ident, patch, revision, steam_before, steam_after):
-        ident = appid(ident)
-        before_steam = self.steam_state(steam_before)
-        after_steam = self.steam_state(steam_after)
-        changes = self.changes(patch)
-        with LOCK, file_lock(self.backups), file_lock(self.overrides):
-            overrides = read_object(self.overrides)
-            tweaks = load_tweaks(self.defaults, self.overrides)
-            local = copy.deepcopy(self.local(tweaks, ident))
-            if digest(local) != revision:
-                raise ValueError('此游戏配置已被修改，请刷新当前配置后重试')
-            backups = read_state(self.backups, LIMIT)
-            previous_backups = copy.deepcopy(backups)
-            record = backups.setdefault(ident, {'fields': {}, 'steam_fields': {}})
-            native_fields = record.setdefault('steam_fields', {
-                key: {'before': value, 'after': record.get('steam_after', {}).get(key, value)}
-                for key, value in record.get('steam_before', {}).items()
-                if value != record.get('steam_after', {}).get(key, value)
-            })
-            for key, value in after_steam.items():
-                if value != before_steam[key]:
-                    native_fields.setdefault(key, {'before': before_steam[key]})['after'] = value
-            record.pop('steam_before', None)
-            record.pop('steam_after', None)
-            for path, value in changes.items():
-                if slot(local, path) == value:
-                    continue
-                record['fields'].setdefault(path, {'before': slot(local, path)})['after'] = value
-                assign(local, path, value)
-            # Save original values before changing either Armada or Steam settings.
-            state_json(self.backups, backups)
-            output = copy.deepcopy(overrides)
-            output.setdefault('games', copy.deepcopy(tweaks['games']))
-            if local:
-                output['games'][ident] = local
-            else:
-                output['games'].pop(ident, None)
-            try:
-                self.write(output, overrides)
-            except Exception:
-                # Keep the previous recovery record when a configuration write fails.
-                if previous_backups:
-                    state_json(self.backups, previous_backups)
-                else:
-                    self.backups.unlink(missing_ok=True)
-                raise
-            return self.snapshot(ident)
 
     def restore(self, ident, steam_current):
         ident = appid(ident)

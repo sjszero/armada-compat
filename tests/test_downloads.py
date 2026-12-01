@@ -59,12 +59,25 @@ class DownloadRoutes(Fixture):
    result=self.tools._probe_route(URL,ROUTES[0])
   self.assertTrue(result['ok']);self.assertEqual(read.call_count,1)
  def test_new_sources_filter_architecture(self):
-  for source,accepted,rejected in [('geproton','GE-Proton11-15-aarch64.tar.gz','GE-Proton11-15-x86_64.tar.gz'),('protonarmv8','proton-armv8-proton-11.0-3.tar.zst','proton-armv8-proton-11.0-3.tar.zst.sha256')]:
+  for source,accepted,rejected in [('cachyos','proton-cachyos-arm64.tar.gz','proton-cachyos-x86_64.tar.gz'),('protonarmv8','proton-armv8-proton-11.0-3.tar.zst','proton-armv8-proton-11.0-3.tar.zst.sha256')]:
    prefix=f"https://github.com/{SOURCES[source]['repo']}/releases/download/test/"
    assets=[dict(id=i,name=name,size=10,browser_download_url=prefix+name,digest='sha256:'+'a'*64) for i,name in enumerate([accepted,rejected],1)]
    with patch('armada_compat.tools.fetch',return_value=json.dumps([dict(tag_name='test',assets=assets)]).encode()):
     releases=self.tools.releases(source,True)
    self.assertEqual([r['name'] for r in releases],[accepted])
+
+ def test_retired_source_receipts_remain_verifiable(self):
+  from armada_compat.common import state_json
+  for source in ('droiddeck','geproton'):
+   tool=self.tools.target/source;tool.mkdir(parents=True)
+   (tool/'compatibilitytool.vdf').write_text('"compatibilitytools" {"compat_tools" {"legacy-tool" {"display_name" "Legacy Proton"}}}')
+   (tool/'proton').write_bytes(b'legacy launcher')
+   ledger=self.tools.ledger()
+   ledger[str(tool)]={'source':source,'tag':'legacy','files':{name:hashlib.sha256((tool/name).read_bytes()).hexdigest() for name in ('proton','compatibilitytool.vdf')},'links':{}}
+   state_json(self.tools.receipts,ledger)
+   self.assertEqual(self.tools.verify(str(tool))['integrity'],'verified')
+  self.assertEqual({item['source'] for item in self.tools.inventory()},{'droiddeck','geproton'})
+  self.assertTrue(all(item['managed'] for item in self.tools.inventory()))
 
 class ZstdArchives(Fixture):
  @unittest.skipUnless(shutil.which('zstd'),'system zstd unavailable')

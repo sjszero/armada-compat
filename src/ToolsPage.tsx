@@ -52,7 +52,7 @@ export function ToolsPage({config,busy,running,act,setJob,refresh,job}:{config:B
  const selectedSource=config.sources.find(s=>s.id===source);
  const speed=(bytes:number)=>bytes>=1024**2?`${(bytes/1024**2).toFixed(1)} MiB/s`:`${(bytes/1024).toFixed(0)} KiB/s`;
  return <>
-  <PageIntro title="兼容工具" icon="tools" description="管理本机工具，或从 ARM64 上游安全安装新版本。">
+  <PageIntro title="补充 Proton 与工具检查" icon="tools" description="安装补充上游，检查本机所有兼容工具的结构、权限与台账。">
    <Badge>{config.tools.length} 个已安装</Badge><Badge>{config.tools.filter(t=>t.managed).length} 个已登记</Badge>
   </PageIntro>
   <Section title="本机工具库">
@@ -82,7 +82,8 @@ export function ToolsPage({config,busy,running,act,setJob,refresh,job}:{config:B
    </Disclosure>
    <Action variant="ghost" icon="refresh" disabled={busy} onClick={()=>void act(refresh)}>重新扫描工具</Action>
   </Section>
-  <Section title="下载 ARM64 Proton">
+  <Section title="补充 ARM64 Proton">
+    <Note>Armada Proton、DroidDeck 和 GE-Proton 的安装与更新请使用 Armada Store 的 Proton 分类。这里保留 CachyOS 与 ARMv8.0。</Note>
    <SelectField name="source" label="下载上游" value={source} options={config.sources.map(item=>({data:item.id,label:item.name}))} disabled={busy||running} onChange={setSource}/>
    {selectedSource?.description&&<Note>{selectedSource.description}</Note>}
    {loading&&<Loading title="正在读取上游版本…">只读取版本信息，暂不下载工具。</Loading>}
@@ -106,7 +107,7 @@ export function ToolsPage({config,busy,running,act,setJob,refresh,job}:{config:B
     <Disclosure id="release-details" title="归档详情与校验说明">
      {selectedSource&&<div className="ac-path">{selectedSource.repo}</div>}
      {selectedRelease&&<><div className="ac-path">{selectedRelease.name}</div><Note>{selectedRelease.digest?'提供 GitHub API 上游文件摘要。':'安装前读取上游 checksum；缺少可验证摘要时拒绝安装。'}</Note></>}
-     <Note>安装完成后需重启 Steam 识别新工具，再到“游戏”页选择。本插件不会自动重启 Steam。</Note>
+     <Note>安装完成后需重启 Steam 识别新工具，再到 Armada Control 的“兼容性”页或 Steam 游戏属性中选择。本插件不会自动重启 Steam。</Note>
     </Disclosure>
    </>}
    <Action variant="ghost" icon="refresh" disabled={loading||running} onClick={()=>setRetry(n=>n+1)}>{error?'重试上游请求':'刷新当前上游版本'}</Action>

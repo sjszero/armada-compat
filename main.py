@@ -7,7 +7,7 @@ from pathlib import Path
 
 from armada_compat import validation as validate
 from armada_compat.common import VERSION, directory_fd
-from armada_compat.compatibility import Compatibility
+from armada_compat.compatibility import CompatibilityRecovery
 from armada_compat.components import Components
 from armada_compat.logs import (
     export_bundle,
@@ -152,21 +152,11 @@ class Plugin:
         return await self.rpc(lambda: self.steam.diagnostic(appid))
 
     def compatibility(self):
-        return Compatibility(self.steam, self.data)
+        return CompatibilityRecovery(self.steam, self.data)
 
     @validate.validate_rpc(appid=validate.appid)
-    async def get_game_compatibility(self, appid):
+    async def get_game_recovery(self, appid):
         return await self.rpc(lambda: self.compatibility().snapshot(appid))
-
-    @validate.validate_rpc(appid=validate.appid)
-    async def set_game_compatibility(
-        self, appid, patch, revision, steam_before, steam_after
-    ):
-        return await self.rpc(
-            lambda: self.compatibility().apply(
-                appid, patch, revision, steam_before, steam_after
-            )
-        )
 
     @validate.validate_rpc(appid=validate.appid)
     async def restore_game_compatibility(self, appid, steam_current):

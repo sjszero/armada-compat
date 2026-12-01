@@ -34,10 +34,10 @@ test('unsupported component or invalid AppID leaves all session state untouched'
  for(const [id,component] of [['0','xinput'],['4294967296','xinput'],['../42','xinput'],['42','physx'],['42','']])assert.equal(api.openGameComponent(id,component),false);
  assert.strictEqual(api.readUiState(),before);
 });
-test('jump after panel unmount preserves drafts and does not start a job',async()=>{
- const api=await fixture();api.setUiState('compatibilityEditors',{'42':{draft:{box64Profile:'compatible'}}});
+test('jump after panel unmount preserves recovery state and does not start a job',async()=>{
+ const api=await fixture();api.setUiState('gameRecoveries',{'42':{game:{appid:'42'},restore_available:true}});
  const callback=()=>api.openGameComponent('42','xinput');const detach=api.subscribeUiState(()=>{});detach();
  callback();assert.equal(api.readUiState().tab,'games');
- assert.equal(api.readUiState().compatibilityEditors['42'].draft.box64Profile,'compatible');
+ assert.equal(api.readUiState().gameRecoveries['42'].restore_available,true);
  assert.deepEqual(api.readUiState().job,{status:'idle'});
 });

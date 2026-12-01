@@ -57,7 +57,7 @@ def choice(values, message):
     return validate
 
 
-source_id = choice(SOURCES, "未知的工具来源")
+source_id = choice(SOURCES, "未知或已移交 Armada Store 的工具来源")
 component_id = choice(COMPONENTS, "未知组件")
 job_kind = choice(
     ("install", "verify", "repair", "export", *COMPONENT_ACTIONS), "未知任务"

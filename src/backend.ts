@@ -10,23 +10,9 @@ export type ExportSummary = {name:string;mode:string;created_utc:string;files:{n
 export type RuntimeFinding = {component:string;verb:string;evidence:string;confidence:string;confidence_level?:'high'|'medium'|'low';component_id?:string;source?:string;source_label?:string;source_path?:string};
 export type DependencyScan = {entries:number;truncated:boolean;warnings:string[];scripts:string[];max_entries:number;max_depth:number;max_seconds:number};
 export type Diagnostic = {game:Game;steam_tool:string;preset:Record<string,unknown>;prefix:string;prefix_candidates?:string[];diagnosed_at?:string;winetricks_records:string[];runtime_findings:RuntimeFinding[];runtime_scan?:DependencyScan;commands:string[];notes:string[];launch_options:{account:string;options:string}[];proton_logs:string[];installscript?:string;helpers?:Record<string,boolean>};
-export type CompatibilityProfile = {id:string;label:string};
-export type EnvPreset = {name:string;description:string;example?:string;options?:{data:string;label:string}[]};
-export type Compatibility = {
- game:Game;
- global:Record<string,unknown>;
- local:Record<string,unknown>;
- effective:Record<string,unknown>;
- steam_tool:string;
- revision:string;
- wrapper_available:boolean;
- has_override:boolean;
- restore_available:boolean;
- box64_profiles:CompatibilityProfile[];
- fex_profiles:CompatibilityProfile[];
-};
+export type GameRecovery = {game:Game;restore_available:boolean};
 export type SteamCompatibilityState = {tool:string;launch_options:string};
-export type CompatibilityRestore = {state:Compatibility;steam:SteamCompatibilityState;preserved:string[];token:string};
+export type CompatibilityRestore = {state:GameRecovery;steam:SteamCompatibilityState;preserved:string[];token:string};
 export type ReclaimResult = {submitted_mib:number;pids:number[];errors:string[];skipped:string[];note:string;trigger:string;created_at?:number;pss_before_mib:number|null;pss_after_mib?:number|null;observed_pss_drop_mib?:number|null};
 export type MemoryState = {
  available_mib:number;total_mib:number;floor_mib:number;target_mib:number;decline_mib_s:number;
@@ -51,8 +37,7 @@ export async function rpc<T>(method:string,...args:unknown[]):Promise<T> {
 export const bootstrap=()=>rpc<Bootstrap>('get_bootstrap');
 export const getJob=()=>rpc<Job>('get_job');
 export const getMirrorStatus=(url:string,refresh=false)=>rpc<MirrorStatus>('get_mirror_status',url,refresh);
-export const getCompatibility=(appid:string)=>rpc<Compatibility>('get_game_compatibility',appid);
-export const setGameCompatibility=(appid:string,patch:Record<string,unknown>,revision:string,before:SteamCompatibilityState,after:SteamCompatibilityState)=>rpc<Compatibility>('set_game_compatibility',appid,patch,revision,before,after);
+export const getGameRecovery=(appid:string)=>rpc<GameRecovery>('get_game_recovery',appid);
 export const restoreGameCompatibility=(appid:string,current:SteamCompatibilityState)=>rpc<CompatibilityRestore>('restore_game_compatibility',appid,current);
-export const finishGameRestore=(appid:string,token:string)=>rpc<Compatibility>('finish_game_restore',appid,token);
+export const finishGameRestore=(appid:string,token:string)=>rpc<GameRecovery>('finish_game_restore',appid,token);
 export const startJob=(kind:string,source='',asset='',tool='',appid='',downloadRoute='')=>rpc<Job>('start_job',kind,source,asset,tool,appid,downloadRoute);

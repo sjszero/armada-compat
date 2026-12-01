@@ -204,13 +204,7 @@ class BoundaryTests(Fixture):
     def test_all_game_rpcs_reject_invalid_appids_before_discovery(self):
         methods = {
             "diagnose_game": {},
-            "get_game_compatibility": {},
-            "set_game_compatibility": {
-                "patch": {},
-                "revision": "",
-                "steam_before": {},
-                "steam_after": {},
-            },
+            "get_game_recovery": {},
             "restore_game_compatibility": {"steam_current": {}},
             "finish_game_restore": {"token": ""},
             "get_game_components": {},
@@ -288,6 +282,26 @@ class BoundaryTests(Fixture):
                 discovery.assert_not_called()
                 network.assert_not_called()
 
+        asyncio.run(run())
+
+    def test_store_sources_refused_before_initialization_or_network(self):
+        async def run():
+            plugin = Plugin()
+            with patch('main.Steam') as discovery, patch('urllib.request.urlopen') as network:
+                for source, repo in [('droiddeck', 'Droid-Deck/DroidDeck-Proton'), ('geproton', 'GloriousEggroll/proton-ge-custom')]:
+                    for result in [await plugin.get_releases(source), await plugin.start_job('install', source=source, asset_id='123')]:
+                        self.assertFalse(result['ok'])
+                        self.assertIn('Armada Store', result['error'])
+                    with self.assertRaises(ValueError):
+                        trusted_release_url(f'https://github.com/{repo}/releases/download/v1/tool-aarch64.tar.gz')
+                    with self.assertRaises(ValueError):
+                        self.tools.install(source, '123', lambda *args: None, lambda: False)
+                self.assertFalse(hasattr(plugin, 'set_game_compatibility'))
+                self.assertFalse(hasattr(plugin, 'get_game_compatibility'))
+                self.assertIsNone(plugin.task)
+                self.assertFalse(self.data.exists())
+                discovery.assert_not_called()
+                network.assert_not_called()
         asyncio.run(run())
 
     def test_all_catalog_release_urls_remain_allowed(self):

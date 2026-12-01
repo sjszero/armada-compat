@@ -2,6 +2,12 @@
 
 当前为 v0.0.1 开发预览，尚未正式发布。旧 0.1.x 内部试装归档保留在 previous-development-packages/；当前开发包为 artifacts/armada-compat-dev.zip。
 
+## Armada 上游功能收敛（2026-12-01）
+- 单游戏兼容设置（FEX/Box64 预设、图形选项、Proton 选择、覆盖开关与启动包装器）统一交由 Armada Control；Armada Proton、DroidDeck 与 GE-Proton 的安装更新交由 Armada Store。Compat 的补充下载源仅保留 CachyOS 与 Proton ARMv8.0。
+- 保留工具检查、9 类运行库/字体组件、诊断、日志导出与内存页。v0.0.1 历史设置恢复入口仅在检测到历史备份时显示。上游对照基线为 `armada@2e415a6`，不代表目标系统已运行该版本。
+- `npm run check` 七项软件门禁全部通过：Python 181 项、Node 56 项；`npm audit` 未发现漏洞。开发包 `artifacts/armada-compat-dev.zip`：31 个成员、441925 字节，SHA256 `e3493164add54f822f5577dc0cc316850f20e50dc9d9102615af864b1ddeca18`；包校验通过。
+- 本轮改动未部署，未修改发行版仓库或容器镜像，未提交或推送。未在目标设备验证 Decky UI、历史设置恢复、真实游戏回归，亦未验证运行中的 Armada Control/Store 与本插件的实际协同。
+
 ## v0.0.1 版本记录（2026-12-01）
 
 - npm 包、依赖锁根记录和后端版本统一为 `0.0.1`，对外版本写作 `v0.0.1`；后端 bootstrap 与诊断导出使用同一版本常量。
