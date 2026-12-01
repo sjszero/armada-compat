@@ -34,3 +34,5 @@
 root 门面启动独立 worker 降权到前缀属主。台账和原件位于前缀 `.armada-compat-components/`，缓存位于属主 `~/.cache/armada-compat-components/`。固定资产大小和 SHA-256 必须匹配；不执行安装器、远程命令或远端 components.json 步骤。
 
 撤销先核对全部受管文件、注册表值与备份。外部后续修改时拒绝覆盖并保留备份；不要删除台账强行恢复。不改游戏存档、默认 Proton 模板或全局 DXVK/VKD3D。切换 Proton 后应重新诊断，未解决的安装/恢复记录应先处理。
+
+DroidDeck / GE-Proton 的记录属于历史版本与组件适配证据；当前安装与更新入口已移交 Armada Store，组件功能继续适用于符合前缀检查的已装工具。

@@ -9,14 +9,14 @@ let generation=0;
 const fixture=()=>import('data:text/javascript;base64,'+Buffer.from(outputText).toString('base64')+'#'+generation++);
 test('component jump publishes a complete immutable state in one notification',async()=>{
  const api=await fixture();const before=api.readUiState();const observed=[];
- api.setUiState('source','droiddeck');
+ api.setUiState('source','protonarmv8');
  const unsubscribe=api.subscribeUiState(()=>observed.push(api.readUiState()));
  assert.equal(api.openGameComponent('42','xinput'),true);
  assert.equal(observed.length,1);
  assert.equal(observed[0].tab,'games');assert.equal(observed[0].selection.selected,'42');
  assert.equal(observed[0].componentSelections['42'],'xinput');
  assert.equal(observed[0].disclosures['game-components-42'],true);
- assert.equal(observed[0].componentFocus,'42:xinput');assert.equal(observed[0].source,'droiddeck');
+ assert.equal(observed[0].componentFocus,'42:xinput');assert.equal(observed[0].source,'protonarmv8');
  assert.equal(before.tab,'tools');assert.equal(before.selection,null);assert.deepEqual(before.componentSelections,{});
  assert.equal(api.openGameComponent('../42','xinput'),false);assert.equal(observed.length,1);
  api.setUiState('tab','games');assert.equal(observed.length,1);unsubscribe();
@@ -44,42 +44,42 @@ test('bootstrap cannot override a choice or an intentional clear',async()=>{
  assert.deepEqual(api.readUiState().selection,{selected:'',manual:''});
 });
 test('version refetch preserves each upstream choice rather than first entry',async()=>{
- const api=await fixture();api.setUiState('source','droiddeck');
- api.setUiState('releaseSelections',{cachyos:'second',droiddeck:'deck'});
+ const api=await fixture();api.setUiState('source','protonarmv8');
+ api.setUiState('releaseSelections',{cachyos:'second',protonarmv8:'deck'});
  assert.equal(api.retainAvailableRelease('cachyos',[{id:'first'},{id:'second'}]),'second');
- assert.equal(api.retainAvailableRelease('droiddeck',[{id:'deck-new'},{id:'deck'}]),'deck');
- assert.equal(api.readUiState().source,'droiddeck');
- assert.deepEqual(api.readUiState().releaseSelections,{cachyos:'second',droiddeck:'deck'});
+ assert.equal(api.retainAvailableRelease('protonarmv8',[{id:'deck-new'},{id:'deck'}]),'deck');
+ assert.equal(api.readUiState().source,'protonarmv8');
+ assert.deepEqual(api.readUiState().releaseSelections,{cachyos:'second',protonarmv8:'deck'});
 });
 test('removed release falls back safely including empty upstream',async()=>{
- const api=await fixture();api.setUiState('releaseSelections',{cachyos:'removed',droiddeck:'keep'});
+ const api=await fixture();api.setUiState('releaseSelections',{cachyos:'removed',protonarmv8:'keep'});
  assert.equal(api.retainAvailableRelease('cachyos',[{id:'valid'}]),'valid');
  assert.equal(api.retainAvailableRelease('cachyos',[]),'');
- assert.equal(api.readUiState().releaseSelections.droiddeck,'keep');
+ assert.equal(api.readUiState().releaseSelections.protonarmv8,'keep');
 });
 test('log mode and download routes survive and stay scoped by release',async()=>{
  const api=await fixture();api.setUiState('withGame',true);
  api.setUiState('preferredRoutes',{'cachyos:one':'monlor'});
- api.setUiState('preferredRoutes',previous=>({...previous,'droiddeck:two':'github'}));
+ api.setUiState('preferredRoutes',previous=>({...previous,'protonarmv8:two':'github'}));
  assert.equal(api.readUiState().withGame,true);
- assert.deepEqual(api.readUiState().preferredRoutes,{'cachyos:one':'monlor','droiddeck:two':'github'});
+ assert.deepEqual(api.readUiState().preferredRoutes,{'cachyos:one':'monlor','protonarmv8:two':'github'});
 });
-test('compatibility drafts survive old native menu callbacks and stay scoped by AppID',async()=>{
+test('recovery status and result stay scoped by AppID across remounts',async()=>{
  const api=await fixture();
- api.setUiState('compatibilityEditors',{'42':{state:{revision:'one'},steam:{tool:'',launch_options:'custom'},draft:{fexProfile:'fast'}}});
- const oldCallback=value=>api.setUiState('compatibilityEditors',previous=>({...previous,'42':{...previous['42'],draft:{...previous['42'].draft,fexProfile:value}}}));
+ api.setUiState('gameRecoveries',{'42':{game:{appid:'42',name:'Test'},restore_available:true}});
+ const oldCallback=()=>api.setUiState('recoveryMessages',previous=>({...previous,'42':'restored'}));
  const unmount=api.subscribeUiState(()=>{});unmount();
- api.setUiState('compatibilityEditors',previous=>({...previous,'43':{draft:{fexProfile:'default'}}}));
- oldCallback('compatible');
- assert.equal(api.readUiState().compatibilityEditors['42'].draft.fexProfile,'compatible');
- assert.equal(api.readUiState().compatibilityEditors['43'].draft.fexProfile,'default');
- assert.equal(api.readUiState().compatibilityEditors['42'].steam.launch_options,'custom');
+ api.setUiState('gameRecoveries',previous=>({...previous,'43':{game:{appid:'43',name:'Other'},restore_available:false}}));
+ oldCallback();
+ assert.equal(api.readUiState().gameRecoveries['42'].restore_available,true);
+ assert.equal(api.readUiState().gameRecoveries['43'].restore_available,false);
+ assert.equal(api.readUiState().recoveryMessages['42'],'restored');
 });
-test('diagnostic cache and compatibility messages remain available after panel remount',async()=>{
+test('diagnostic cache and recovery messages remain available after panel remount',async()=>{
  const api=await fixture();api.setUiState('diagnostics',{'42':{game:{appid:'42'},notes:['saved']}});
- api.setUiState('compatibilityMessages',{'42':'restored'});api.setUiState('tab','logs');
+ api.setUiState('recoveryMessages',{'42':'restored'});api.setUiState('tab','logs');
  assert.equal(api.readUiState().diagnostics['42'].notes[0],'saved');
- assert.equal(api.readUiState().compatibilityMessages['42'],'restored');
+ assert.equal(api.readUiState().recoveryMessages['42'],'restored');
 });
 test('confirmation callbacks keep job progress and errors after unmount',async()=>{
  const api=await fixture();api.setUiState('busy',true);

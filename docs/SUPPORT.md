@@ -2,6 +2,10 @@
 
 状态：v0.0.1 开发预览。`main` 面向原生 ArmadaOS-Freedom，`ds` 保留容器版本。适配日期：2026-12-01。
 
+## 本轮功能收敛
+
+对照 `armada-os/armada` 提交 `2e415a6`，重复功能的分工与旧版恢复策略见 [UPSTREAM.md](UPSTREAM.md)。本轮软件检查和容器只读探针单独记录在 `validation/STATUS.md`；下方既有真机记录不能代替收敛后 UI、原生部署或游戏回归。
+
 ## 原生目标与证据
 
 | 层 | 目标或来源 | 当前证据 |
@@ -10,7 +14,7 @@
 | 用户与 Steam | `armada`，`/var/home/armada/.local/share/Steam` | 与原生启动器、Freedom Control 路径一致；隔离目录发现测试 |
 | Decky | root 后端，清单 API v1；固定 SDK 前端协议 v2 | 已保留协议适配；原生 loader 加载尚未实测 |
 | 工具安装 | `/var/lib/armada-compat-tools`，用户目录降权注册 | 软件测试执行真实子进程安装/注册、去重、冲突拒绝和失败回滚 |
-| 游戏设置 | Armada 预设、覆盖 JSON 与启动包装器 | 源码契约对照与既有字段恢复测试；原生启动尚未实测 |
+| 旧版设置恢复 | 读取历史备份并恢复 Armada / Steam 字段；新编辑由 Control 管理 | FEX/Box64、外部修改保留与重试测试；原生 UI 恢复尚未实测 |
 | 组件 | 固定 9 类可选组件，降权至前缀属主 | 既有软件回归；原生 Proton/游戏组合未验证 |
 | 内存回收 | pidfd / process_madvise，默认关闭 | 不假定 root 可绕过内核/SELinux；原生权限与性能未测 |
 | 软件门禁 | Python / Node、typecheck、安装及依赖审计、构建、ZIP 校验 | 结果见 `validation/STATUS.md`；GitHub hosted CI 未在本轮执行 |

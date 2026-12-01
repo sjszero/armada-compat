@@ -1,5 +1,4 @@
-import type { Diagnostic, Job, MirrorStatus } from './backend';
-import type { CompatibilityEditor } from './gameCompatibility';
+import type { Diagnostic, GameRecovery, Job, MirrorStatus } from './backend';
 import type { GameSelection } from './GamePicker';
 import { componentIds } from './componentGuidance';
 export type Page='tools'|'games'|'logs'|'memory';
@@ -7,14 +6,14 @@ export type UiState={
  tab:Page;selection:GameSelection|null;busy:boolean;message:string;job:Job;
  source:string;releaseSelections:Record<string,string>;expanded:string;
  mirrors:Record<string,MirrorStatus>;preferredRoutes:Record<string,string>;withGame:boolean;
- compatibilityEditors:Record<string,CompatibilityEditor>;compatibilityMessages:Record<string,string>;diagnostics:Record<string,Diagnostic>;
+ gameRecoveries:Record<string,GameRecovery>;recoveryMessages:Record<string,string>;diagnostics:Record<string,Diagnostic>;
  disclosures:Record<string,boolean>;dismissedJob:string;componentSelections:Record<string,string>;componentFocus:string;
 };
 // Steam destroys the QuickAccess React tree while displaying native menus.
 // Keep session choices outside that tree, including callbacks from an old mount.
 let state:UiState={tab:'tools',selection:null,busy:false,message:'',job:{status:'idle'},
  source:'cachyos',releaseSelections:{},expanded:'',mirrors:{},preferredRoutes:{},withGame:false,
- compatibilityEditors:{},compatibilityMessages:{},diagnostics:{},disclosures:{},dismissedJob:'',componentSelections:{},componentFocus:''};
+ gameRecoveries:{},recoveryMessages:{},diagnostics:{},disclosures:{},dismissedJob:'',componentSelections:{},componentFocus:''};
 const listeners=new Set<()=>void>();
 export const readUiState=()=>state;
 export function subscribeUiState(listener:()=>void) {listeners.add(listener);return()=>{listeners.delete(listener);};}

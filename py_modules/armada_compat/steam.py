@@ -106,7 +106,7 @@ class Steam:
             notes.append('没有找到 Proton 日志。Steam 启动选项可临时添加 PROTON_LOG=1 %command%，重现后恢复原选项。')
         if not findings:
             notes.append('现有资料未匹配已知依赖线索；这不能证明运行库齐全。')
-        notes.append('普通 Steam 游戏优先完成 Steam Common Redistributables 安装；可在“游戏”页按需安装固定清单的小组件并撤销。本插件不自动执行 winetricks。')
+        notes.append('普通 Steam 游戏优先完成 Steam Common Redistributables 安装；可在“组件”页按需安装固定清单的小组件并撤销。本插件不自动执行 winetricks。')
         return {'game': game, 'steam_tool': mapping.get('name','') if isinstance(mapping, dict) else '',
             'preset': settings, 'prefix': str(prefix) if prefix else '',
             'winetricks_records': sorted(runtimes), 'runtime_findings': findings,

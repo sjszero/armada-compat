@@ -1,7 +1,5 @@
 import type { SteamCompatibilityState } from './backend';
 
-export const FOLLOW_STEAM_COMPAT='__steam_default__';
-const WRAPPER='/usr/libexec/armada/armada-game-launch';
 const delay=(ms:number)=>new Promise(resolve=>window.setTimeout(resolve,ms));
 type Details={strLaunchOptions?:string;strCompatToolName?:string;nCompatToolPriority?:number};
 const apps=():any=>(window as any).SteamClient?.Apps;
@@ -27,12 +25,6 @@ export async function readSteamCompatibility(appid:string):Promise<SteamCompatib
  throw Error(hasDetailsInterface?
   'Steam 未就绪：尚未提供此游戏的启动设置，请在游戏库打开该游戏，等待详情加载后重试':
   'Steam 启动设置接口缺失（appDetailsStore.GetAppDetails）；请等待 Steam 加载，若持续出现请检查 Steam/Decky 版本兼容性');
-}
-export function planSteamCompatibility(before:SteamCompatibilityState,tool:string):SteamCompatibilityState {
- const options=before.launch_options;
- const launch_options=options.includes(WRAPPER)?options:options.includes('%command%')?
-  options.replace('%command%',`${WRAPPER} %command%`):`${WRAPPER} %command%${options.trim()?' '+options.trim():''}`;
- return {launch_options,tool:tool===FOLLOW_STEAM_COMPAT?'':tool};
 }
 export async function writeSteamCompatibility(appid:string,target:SteamCompatibilityState,expected?:SteamCompatibilityState,shortcut=false):Promise<void> {
  const store=apps();

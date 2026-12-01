@@ -13,8 +13,8 @@
 | Steam 工具注册 | 以 Steam 根目录属主运行隔离 Python worker，在其 `compatibilitytools.d` 创建链接 |
 | 预装工具 | 只读扫描 `/usr/share/steam/compatibilitytools.d`，并与用户注册项按真实路径去重 |
 | 状态、安装台账、导出 | `/var/lib/armada-compat`，0700；导出 ZIP 0600 |
-| 游戏设置 | 默认 `/usr/share/armada/game-tweaks.json`，覆盖 `/etc/armada/game-tweaks.json` |
-| 启动包装器与预设 | `/usr/libexec/armada/armada-game-launch`；`/usr/share/armada/fex-profiles.json` |
+| 游戏配置记录 | 默认 `/usr/share/armada/game-tweaks.json`，覆盖 `/etc/armada/game-tweaks.json`；只读诊断或按旧版备份恢复 |
+| 启动包装器与预设 | 由 Armada Control 与系统启动器管理；Compat 不再提供新配置入口 |
 
 root 后端只在可信系统目录管理下载、工具和台账；用户家目录的注册链接由 `/usr/bin/python3 -I` 降权进程创建。拒绝覆盖现有文件、其他链接或链接形式的注册目录。注册失败时回滚本次工具目录和台账；不运行下载的 Proton。系统 Python 3.11+ 必须可用，不能把 Decky 冻结加载器自身当作 Python CLI。
 
@@ -34,4 +34,4 @@ root 后端只在可信系统目录管理下载、工具和台账；用户家目
 
 已对照 Droidspaces-rootfs-KDE-builder 的 `scripts/armada/port-fex-to-box64.py`。该脚本会增加 `box64-profiles.json`、`box64Profile` / `box64Config`、`BOX64_RCFILE`，并在 Freedom Control 中保留 FEX/Box64 旧别名、双预设及 Code Cache WIP 项，还修改 FEX 预设默认值。它不属于原生 ArmadaOS 契约。
 
-原生 `main` 仅管理 `fexProfile`，游戏页只显示 FEX，不提供容器 Box64 或 WIP 缓存开关，不要求 `ARMADA_X86_TOOL`。原生包装器负责生成 `FEX_APP_CONFIG`，配置值始终取系统的 `fex-profiles.json`；插件不复制容器脚本的预设值，也不改写全局 FEX/Thunk/缓存默认值。外部已有 Box64 字段视作未知配置保留，不将其重命名成 FEX 或静默删除。
+收敛后，原生 FEX 与容器 Box64 的新配置都交由各自系统的 Armada Control 管理，Compat 不再维护第二套预设编辑器、配置校验或启动包装器规划。诊断继续只读查看实际配置；旧版恢复可处理备份记录中的 FEX / Box64 字段并保留后续外部修改。不会改写全局 FEX/Thunk/缓存默认值，也不会将 Box64 字段重命名或静默删除。

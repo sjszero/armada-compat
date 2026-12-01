@@ -15,7 +15,7 @@ import { MemoryPage } from './MemoryPage';
 import { Action, Card, Loading, Note, styles } from './ui';
 import { Icon } from './icons';
 
-const pages:{id:Page;label:string}[]=[{id:'tools',label:'工具'},{id:'games',label:'游戏'},{id:'logs',label:'日志'},{id:'memory',label:'内存'}];
+const pages:{id:Page;label:string}[]=[{id:'tools',label:'工具'},{id:'games',label:'组件'},{id:'logs',label:'日志'},{id:'memory',label:'内存'}];
 
 export function Content() {
  const [tab,setTab]=useUiState('tab');

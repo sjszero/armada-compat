@@ -21,11 +21,6 @@ from .native import MANAGED_TOOLS, SYSTEM_TOOLS, register_tool
 SOURCES = {
     'cachyos': {'name': 'CachyOS ARM64', 'repo': 'CachyOS/proton-cachyos',
                 'pattern': r'(?i)arm64[.]tar[.](xz|gz)$'},
-    'droiddeck': {'name': 'DroidDeck Proton ARM64', 'repo': 'Droid-Deck/DroidDeck-Proton',
-                  'pattern': r'(?i)^DroidDeck-Proton-.*aarch64[.]tar[.](xz|gz)$'},
-    'geproton': {'name': 'GE-Proton ARM64', 'repo': 'GloriousEggroll/proton-ge-custom',
-                 'pattern': r'(?i)^GE-Proton.*-aarch64[.]tar[.](gz|xz)$',
-                 'description': 'GloriousEggroll 发布的 ARM64 GE-Proton 构建。'},
     'protonarmv8': {'name': 'Proton ARMv8.0', 'repo': 'sunshineinabox/proton-armv8',
                     'pattern': r'(?i)^proton-armv8-.*[.]tar[.](zst|gz|xz)$',
                     'description': '面向 ARMv8.0、无 LSE 原子指令 CPU 的 Proton；解包 .tar.zst 需要系统 zstd。'},
@@ -227,7 +222,7 @@ class Tools:
         return {'routes':[measurements[route['id']] for route in routes],'fastest':fastest}
 
     def releases(self, source, refresh=False):
-        if source not in SOURCES:raise ValueError('未知的工具来源')
+        if source not in SOURCES:raise ValueError('未知或已移交 Armada Store 的工具来源')
         if not refresh and source in self.cache and time.monotonic()-self.cache[source][0]<900:
             return self.cache[source][1]
         spec=SOURCES[source]
@@ -268,6 +263,7 @@ class Tools:
         raise ValueError('没有可验证的上游摘要，已拒绝安装')
 
     def install(self, source, asset_id, progress, cancelled, preferred_route=''):
+        if source not in SOURCES:raise ValueError('未知或已移交 Armada Store 的工具来源')
         with file_lock(self.receipts):
             return self._install(source, asset_id, progress, cancelled, preferred_route)
 
