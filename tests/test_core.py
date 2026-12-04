@@ -235,7 +235,7 @@ class RpcTests(Fixture):
    plugin=self.plugin();result=await plugin.get_bootstrap();self.assertTrue(result['ok'])
    result=await plugin.start_job('export',appid='42');self.assertTrue(result['ok'])
    await plugin.task;self.assertEqual(plugin.job['status'],'done');self.assertTrue(Path(plugin.job['result']['path']).is_file())
-   result=await plugin.get_bootstrap();self.assertEqual(result['data']['build_state'],'development')
+   result=await plugin.get_bootstrap();self.assertEqual(result['data']['build_state'],'release');self.assertEqual(result['data']['version'],'0.0.2')
    self.assertEqual(result['data']['exports'][0]['path'],plugin.job['result']['path'])
    await plugin._unload();self.assertFalse(plugin.memory.enabled)
   asyncio.run(run())

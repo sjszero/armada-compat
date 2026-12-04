@@ -3,7 +3,7 @@
 /.venv/
 /venv/
 
-# Generated bundles and development packages
+# Generated bundles and release packages
 /dist/
 /artifacts/
 /build-manifest.json

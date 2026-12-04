@@ -1,4 +1,16 @@
-# 开发验证状态
+# 版本与验证状态
+
+当前为 `ds` 分支的 v0.0.2 正式版本（2026-12-04），目标为 `droidspaces`。软件版本与硬件支持范围分别记录；下方历史开发记录保留当时结论。
+
+## v0.0.2 正式版本
+
+- 同步 npm 包、依赖锁、后端版本与 release 状态，诊断导出使用同一版本常量；保留分支原有路径与权限适配。
+- 工具检查读取真实 toolmanifest 启动器，兼容 Proton/FEX/Lepton/box64；不执行被检查的命令。
+- 正式包：`artifacts/armada-compat-ds-v0.0.2.zip`，包含版本与目标标识、确定性 ZIP 和逐文件清单；同目录生成 `SHA256SUMS`。
+- 软件门禁七项全部通过：Python 197 项、Node 56 项，TypeScript、安装脚本审计、npm 依赖审计、Rollup 构建、正式打包及内容校验均返回 0。新增发布包回归覆盖平台区分、确定性、版本错配、旧源文件、坏摘要和伪造清单。日志在维护机 `~/.cache/armada-compat-v0.0.2/ds-release-check.log`；结构化门禁记录为 `.test-cache/release-checks.json`。
+- 本次未重新部署正式 ZIP，未重启 Steam、Decky 或其他服务；此前容器证据与本次软件门禁分别记录。原生部署、完整游戏、实体输入、冷启动与跨设备验证范围保持支持矩阵所述。
+
+## 以下为历史记录
 
 当前为 v0.0.1 开发预览，尚未正式发布。旧 0.1.x 内部试装归档保留在 previous-development-packages/；当前开发包为 artifacts/armada-compat-dev.zip。
 

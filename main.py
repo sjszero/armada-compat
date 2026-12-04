@@ -6,7 +6,7 @@ import threading
 from pathlib import Path
 
 from armada_compat import validation as validate
-from armada_compat.common import VERSION, directory_fd
+from armada_compat.common import BUILD_STATE, VERSION, directory_fd
 from armada_compat.compatibility import CompatibilityRecovery
 from armada_compat.components import Components
 from armada_compat.logs import (
@@ -123,7 +123,7 @@ class Plugin:
         def collect():
             return {
                 "version": VERSION,
-                "build_state": "development",
+                "build_state": BUILD_STATE,
                 "steam_root": str(self.steam.root),
                 "libraries": [str(path) for path in self.steam.libraries()],
                 "sources": [
