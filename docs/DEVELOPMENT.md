@@ -13,7 +13,7 @@
 | `validation/README.md`、`validation/STATUS.md` | 验证材料约定及人工摘要 |
 | `node_modules/`、`dist/`、`artifacts/`、检查缓存 | 本机生成并由 Git 忽略 |
 
-仓库包含 `package-lock.json`，使用 `npm ci --ignore-scripts` 安装固定依赖。干净检出后执行下述软件门禁即可生成前端与开发包，不需要复制维护机的 `validation/` 日志、报告、临时脚本或旧包。Git 不包含依赖目录、开发 ZIP 或设备原始材料。
+仓库包含 `package-lock.json`，使用 `npm ci --ignore-scripts` 安装固定依赖。干净检出后执行下述软件门禁即可生成前端与正式包，不需要复制维护机的 `validation/` 日志、报告、临时脚本或旧包。Git 不包含依赖目录、发布 ZIP 或设备原始材料。
 
 `.gitattributes` 统一文本换行并将文档图片声明为二进制；`.gitignore` 为验证目录使用明确的两份 Markdown 允许列表，后端 `py_modules/armada_compat/validation.py` 仍属于源码。
 
@@ -40,10 +40,10 @@ npm run check
 
 ## 包与安装
 
-`artifacts/armada-compat-dev.zip`、`artifacts/SHA256SUMS` 为开发交付。包有 `build-manifest.json`（schema 1、development、逐文件 SHA256），只包含允许列表内代码、说明和文档截图；不包含 validation、测试缓存、node_modules 或设备原始日志。
+本分支正式包为 `artifacts/armada-compat-v0.0.2.zip`，同目录生成 `SHA256SUMS`。`build-manifest.json` 记录 schema 1、`build_state=release`、版本、目标平台及逐文件 SHA256。只包含允许列表内代码、更新记录、说明和文档截图；不包含 validation、测试缓存、node_modules 或设备原始日志。ZIP 使用固定时间戳与文件权限，相同内容可重复得到相同摘要。
 
 ```sh
-npm run package:dev
+npm run package:release
 npm run verify:package
 ```
 
@@ -57,4 +57,4 @@ npm run verify:package
 
 在目标设备执行真实 RPC/UI、精简/完整导出及权限/哈希检查、设置启用/恢复、PAGEOUT 有权与无权样本，以及导航/滚动/像素回归。既有真机测试脚本和原始报告保留在原维护机的 `validation/`，由 Git 忽略且不随包交付；新克隆不能直接运行这些本机脚本。权限失败的 UI 证据必须注明独立进程与快照回放，不能伪称生产后端实际失去权限。
 
-硬件证据按设备/内核/Steam build 记录，软件门禁不能替代。游戏/实体输入/冷启动尚未验证时继续标 development；更新[支持矩阵](SUPPORT.md)与 `validation/STATUS.md`。
+硬件证据按设备/内核/Steam build 记录，软件门禁不能替代。v0.0.2 按正式版本交付；游戏、实体输入、冷启动及原生部署的未验证项继续列在[支持矩阵](SUPPORT.md)与 `validation/STATUS.md`，正式版本号不将这些项目标记为通过。

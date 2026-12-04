@@ -2,7 +2,7 @@
 
 原生 ArmadaOS-Freedom 的中文 Decky 插件：补充 ARM64 Proton 与工具检查、可撤销运行库与字体、诊断包，以及 Steam 轻量界面和实验性内存回收。
 
-**已发布基线为 `v0.0.1`，仍为开发预览；当前工作区收敛改动尚未发布。** `main` 面向原生 ArmadaOS-Freedom（bootc / Fedora 44、默认用户 `armada`）；`ds` 保留 Droidspaces 容器版本。原生分支以 ArmadaOS 源码契约适配并运行软件门禁，尚未在原生设备完成部署与游戏回归。容器分支的历史真机证据不能代替原生验证，准确范围见[支持矩阵](docs/SUPPORT.md)。
+**当前正式版本为 `v0.0.2`。** `main` 面向原生 ArmadaOS-Freedom（bootc / Fedora 44、默认用户 `armada`），`ds` 面向 Droidspaces 容器。原生分支通过软件门禁，尚未完成原生设备部署与游戏回归；容器的运行证据不替代原生验证。准确范围见[支持矩阵](docs/SUPPORT.md)，变更见[更新记录](CHANGELOG.md)。
 
 默认路径、只读系统适配及镜像集成说明见[原生 ArmadaOS 适配](docs/ARMADAOS.md)。
 
@@ -14,7 +14,7 @@
 4. 求助时默认生成精简包。确认后只保存在本机；可直接查看文件清单摘要。由管理员检查原包后再分享。
 5. “内存”页可启用 Steam 轻量界面并恢复原设置。自动回收初始关闭，属于实验功能，先阅读[使用说明](docs/USAGE.md)。
 
-功能分工与旧版迁移见[与 Armada 上游的功能分工](docs/UPSTREAM.md)。当前工作区已移除重复编辑与下载入口，已发布 v0.0.1 不包含本轮改动。
+功能分工与旧版迁移见[与 Armada 上游的功能分工](docs/UPSTREAM.md)。v0.0.2 已移除重复编辑与下载入口，保留旧版备份恢复。
 
 ## 四个页面
 
@@ -35,7 +35,7 @@
 - 游戏/Wine 正在运行、前缀未初始化或属主不明确时，不要尝试绕过组件写入阻断。
 - 没有明确缺库证据时，不要批量装组件；“声明依赖”“已有 DLL”和历史日志都不能证明当前缺失。
 - 内核权限不足、进程忙碌或 swap 不足时，不要强制回收；不要把提交量当作实际释放量。
-- 需要正式游戏兼容承诺、稳定公开发行或未验证系统上的 root 插件时，当前开发包不适用。
+- 需要完整游戏兼容或性能保证时，请先核对支持矩阵中的实测范围。
 
 ## 构建与安装
 
@@ -46,7 +46,7 @@ npm ci --ignore-scripts
 npm run check
 ```
 
-门禁运行类型检查、Python/Node 测试、安装脚本审计、依赖审计、构建、打包和内容校验。结果包与 SHA256SUMS 位于 `artifacts/`。在已启动过 Steam、装有 Decky 的原生 ArmadaOS 上，通过 Decky 的 ZIP 安装流程安装 `artifacts/armada-compat-dev.zip`，然后重载本插件。插件目录由 Decky 管理，默认为 `/var/home/armada/homebrew/plugins/armada-compat`。
+门禁运行类型检查、Python/Node 测试、安装脚本审计、依赖审计、构建、打包和内容校验。结果包与 SHA256SUMS 位于 `artifacts/`。在已启动过 Steam、装有 Decky 的原生 ArmadaOS 上，通过 Decky 的 ZIP 安装流程安装 `artifacts/armada-compat-v0.0.2.zip`，然后重载本插件。插件目录由 Decky 管理，默认为 `/var/home/armada/homebrew/plugins/armada-compat`。
 
 `scripts/install.py` 仅供镜像构建阶段向 `/usr/share/decky-plugins` 预置插件；运行中的 bootc 系统请使用 Decky 安装 ZIP。不要为安装插件解锁 `/usr`。镜像与维护约定见[原生适配](docs/ARMADAOS.md)和[维护说明](docs/DEVELOPMENT.md)。
 

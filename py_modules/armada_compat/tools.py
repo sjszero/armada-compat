@@ -5,6 +5,7 @@ import json
 import os
 import re
 import shutil
+import shlex
 import ssl
 import subprocess
 from functools import lru_cache
@@ -85,6 +86,36 @@ def tool_info(path):
     names = list(data) if isinstance(data, dict) else []
     display = next((v.get('display_name') for v in data.values() if isinstance(v, dict)), path.name) if isinstance(data, dict) else path.name
     return names, display
+
+
+def launcher_findings(root):
+    """Inspect Steam's tool-relative command without ever executing it.
+
+    Freedom ships Proton, FEX and Lepton tools; only Proton uses /proton.
+    Older Proton archives without a toolmanifest retain the legacy check.
+    """
+    manifest_path = root / 'toolmanifest.vdf'
+    if not manifest_path.is_file():
+        return [] if (root / 'proton').is_file() else ['toolmanifest.vdf: missing launcher manifest']
+    manifest = read_vdf(manifest_path).get('manifest', {})
+    command = manifest.get('commandline') if isinstance(manifest, dict) else None
+    if not isinstance(command, str) or not command.strip():
+        return ['toolmanifest.vdf: missing commandline']
+    try:
+        args = shlex.split(command)
+    except ValueError:
+        return ['toolmanifest.vdf: invalid commandline']
+    # Steam resolves a leading slash relative to the compatibility tool.
+    relative = args[0].removeprefix('/') if args else ''
+    path = PurePosixPath(relative)
+    if not relative or path.is_absolute() or '..' in path.parts or '%' in relative:
+        return ['toolmanifest.vdf: invalid tool-relative launcher']
+    launcher = root / path
+    if not launcher.is_file():
+        return [relative + ': missing launcher']
+    if not launcher.stat().st_mode & 0o111:
+        return [relative + ': launcher is not executable']
+    return []
 
 
 def safe_extract(archive, destination, cancelled=lambda: False):
@@ -430,7 +461,7 @@ class Tools:
         root=Path(item['path']);ledger=self.ledger().get(str(root),{})
         findings=[];checked=0;world=0
         if not item['internal_names']:findings.append('compatibilitytool.vdf: invalid registration')
-        if not (root/'proton').is_file():findings.append('proton: missing launcher')
+        findings.extend(launcher_findings(root))
         for p in root.rglob('*'):
             if p.is_symlink():continue
             if p.stat().st_mode&0o002:world+=1

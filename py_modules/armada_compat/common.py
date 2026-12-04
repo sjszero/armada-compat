@@ -10,7 +10,8 @@ import secrets
 from contextlib import contextmanager
 from pathlib import Path
 
-VERSION = "0.0.1"
+VERSION = "0.0.2"
+BUILD_STATE = "release"
 MAX_TEXT = 2 * 1024 * 1024
 
 

@@ -1,6 +1,6 @@
 # 原生 ArmadaOS-Freedom 适配
 
-`main` 是原生系统版本，`ds` 是 Droidspaces 容器版本；两者版本号均为 v0.0.1。原生契约对照本机 `armadaos-freedom` 的 `cce3119c` 源码，不意味着该系统版本已经部署验证。
+`main` 是原生系统版本，`ds` 是 Droidspaces 容器版本；两者版本号均为 v0.0.2。原生契约对照本机 `armadaos-freedom` 的 `cce3119c` 源码，不意味着该系统版本已经部署验证。
 
 ## 路径与权限
 

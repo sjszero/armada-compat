@@ -32,4 +32,4 @@ DroidDeck / GE-Proton 的旧目录和 receipt 继续参与本机扫描与摘要�
 
 `main` 保持原生 Steam 用户发现与 `/var/lib/armada-compat-tools` 注册流程；`ds` 保持容器 Steam 路径与系统工具目录。收敛的前端、恢复逻辑和来源白名单在两个分支一致。
 
-已发布的 v0.0.1 与镜像构建器固定的发布摘要不变。本轮改动属于未发布工作区；下次发布需分别构建两分支，再更新镜像构建器的版本与容器 ZIP 摘要。软件门禁、运行验证及未覆盖范围见 `validation/STATUS.md`，旧截图只作为历史记录。
+v0.0.2 在两个分支同步交付正式包：原生 `armada-compat-v0.0.2.zip`，容器 `armada-compat-ds-v0.0.2.zip`；清单包含版本、目标与摘要。镜像构建器应固定 `ds` 的正式提交及容器 ZIP 摘要，不能混装原生包。软件门禁、运行验证及未覆盖范围见 `validation/STATUS.md`，旧截图只作为历史记录。
